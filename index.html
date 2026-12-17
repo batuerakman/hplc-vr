@@ -4,10 +4,12 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>HPLC Cihazı 3B ve VR</title>
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,400..800&display=swap" rel="stylesheet">
 <style>
+@font-face{font-family:Archivo;font-weight:400 800;font-stretch:62% 125%;font-display:swap;src:url(vendor/archivo.woff2) format("woff2")}
+@font-face{font-family:Archivo;font-weight:400 800;font-stretch:62% 125%;font-display:swap;src:url(vendor/archivo-ext.woff2) format("woff2");unicode-range:U+0100-0130,U+0132-0151,U+0154-024F,U+1E00-1EFF}
+#offline{display:block;font-size:12px;margin-top:6px;color:var(--ink2)}
+#offline.ready{color:var(--ok)}
+
 :root{
   --hud:rgba(255,255,255,.88);--ink:#14223A;--ink2:#4B5B70;--line:rgba(20,34,58,.14);--acc:#1C4F8F;--accInk:#fff;--ok:#22894A;--chip:rgba(20,34,58,.06);
   color-scheme:light;
@@ -77,6 +79,7 @@ body{background:#dfe4e8;color:var(--ink);font-family:"Archivo","Helvetica Neue",
     <dt>Çift tıkla</dt><dd>O noktaya yaklaş</dd>
   </dl>
   <button class="tog" id="introTog" style="margin-top:8px">Yardımı gizle</button>
+  <span id="offline" role="status">Çevrimdışı kullanım hazırlanıyor…</span>
 </section>
 
 <aside id="info" class="panel" hidden aria-live="polite">
@@ -99,10 +102,10 @@ body{background:#dfe4e8;color:var(--ink);font-family:"Archivo","Helvetica Neue",
 <div id="tip" class="panel"></div>
 <div id="toast" class="panel" role="status"></div>
 
-<script src="https://cdn.jsdelivr.net/npm/three@0.147.0/build/three.min.js"></script>
-<script src="https://cdn.jsdelivr.net/npm/three@0.147.0/examples/js/controls/OrbitControls.js"></script>
-<script src="https://cdn.jsdelivr.net/npm/three@0.147.0/examples/js/geometries/RoundedBoxGeometry.js"></script>
-<script src="https://cdn.jsdelivr.net/npm/three@0.147.0/examples/js/environments/RoomEnvironment.js"></script>
+<script src="vendor/three.min.js"></script>
+<script src="vendor/OrbitControls.js"></script>
+<script src="vendor/RoundedBoxGeometry.js"></script>
+<script src="vendor/RoomEnvironment.js"></script>
 <script>
 (async function(){
 "use strict";
@@ -654,6 +657,32 @@ scene.traverse(o=>{if(o.isMesh&&o.material&&'envMapIntensity' in o.material&&!o.
 refreshDoorUI();
 $('#loading').remove();
 setTimeout(()=>toast('Kapakları açmak için cihaza tıklayın ya da alttaki düğmeleri kullanın.',4200),600);
+})();
+</script>
+<script>
+(async () => {
+  const label = document.getElementById('offline');
+  if (!('serviceWorker' in navigator)) {
+    label.textContent = 'Bu tarayıcıda çevrimdışı kullanım desteklenmiyor.';
+    return;
+  }
+  const failed = () => { label.textContent = 'Kaydedilemedi. İnternete bağlanıp sayfayı yenileyin.'; };
+  const timer = setTimeout(failed, 60000);
+  try {
+    await navigator.serviceWorker.register('./sw.js', {updateViaCache: 'none'});
+    const registration = await navigator.serviceWorker.ready;
+    const channel = new MessageChannel();
+    channel.port1.onmessage = ({data}) => {
+      clearTimeout(timer);
+      if (!data) return failed();
+      label.classList.add('ready');
+      label.textContent = '✓ Çevrimdışı kullanıma hazır';
+    };
+    registration.active.postMessage('check-cache', [channel.port2]);
+  } catch {
+    clearTimeout(timer);
+    failed();
+  }
 })();
 </script>
 </body>
