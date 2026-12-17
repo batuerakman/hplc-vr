@@ -1,0 +1,660 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>HPLC Cihazı 3B ve VR</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,400..800&display=swap" rel="stylesheet">
+<style>
+:root{
+  --hud:rgba(255,255,255,.88);--ink:#14223A;--ink2:#4B5B70;--line:rgba(20,34,58,.14);--acc:#1C4F8F;--accInk:#fff;--ok:#22894A;--chip:rgba(20,34,58,.06);
+  color-scheme:light;
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){--hud:rgba(18,26,35,.86);--ink:#E3EAF0;--ink2:#9DAEBE;--line:rgba(227,234,240,.14);--acc:#86B6F2;--accInk:#0B1622;--ok:#4FCB78;--chip:rgba(227,234,240,.07);color-scheme:dark}
+}
+:root[data-theme="dark"]{--hud:rgba(18,26,35,.86);--ink:#E3EAF0;--ink2:#9DAEBE;--line:rgba(227,234,240,.14);--acc:#86B6F2;--accInk:#0B1622;--ok:#4FCB78;--chip:rgba(227,234,240,.07);color-scheme:dark}
+:root{box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+*,*::before,*::after{box-sizing:inherit}
+html,body{height:100%;margin:0;overflow:hidden}
+body{background:#dfe4e8;color:var(--ink);font-family:"Archivo","Helvetica Neue",Arial,sans-serif}
+#c{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none;outline:none}
+.panel{background:var(--hud);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);border:1px solid var(--line);border-radius:14px;box-shadow:0 6px 24px rgba(10,20,30,.12)}
+#intro{position:fixed;top:calc(env(safe-area-inset-top,0px) + 14px);left:14px;max-width:340px;padding:14px 16px}
+#intro h1{font-stretch:80%;font-weight:800;font-size:24px;line-height:1.05;margin:0 0 6px}
+#intro p{margin:0 0 8px;font-size:13.5px;line-height:1.45;color:var(--ink2)}
+#intro dl{display:grid;grid-template-columns:auto 1fr;gap:3px 10px;margin:6px 0 0;font-size:13px}
+#intro dt{font-weight:700}
+#intro dd{margin:0;color:var(--ink2)}
+#intro .tog{border:0;background:none;color:var(--acc);font:inherit;font-weight:700;font-size:13px;padding:0;cursor:pointer}
+#intro.min dl,#intro.min p{display:none}
+#info{position:fixed;top:calc(env(safe-area-inset-top,0px) + 14px);right:14px;width:340px;max-width:calc(100vw - 28px);padding:16px 18px;transition:opacity .2s,transform .2s}
+#info[hidden]{display:block;opacity:0;transform:translateY(-8px);pointer-events:none}
+#info h2{font-size:19px;font-weight:800;font-stretch:88%;margin:0 0 6px;padding-right:24px}
+#info p{font-size:14px;line-height:1.5;margin:0 0 10px;color:var(--ink)}
+#info .x{position:absolute;top:10px;right:10px;border:0;background:none;color:var(--ink2);font-size:20px;cursor:pointer;line-height:1;padding:4px}
+.row{display:flex;gap:8px;flex-wrap:wrap}
+.btn{border:1.5px solid var(--line);background:var(--chip);color:var(--ink);border-radius:9px;padding:8px 12px;font:inherit;font-weight:700;font-size:13.5px;cursor:pointer;white-space:nowrap}
+.btn:hover{border-color:var(--acc)}
+.btn.pri{background:var(--acc);border-color:var(--acc);color:var(--accInk)}
+.btn[aria-pressed="true"]{border-color:var(--acc);box-shadow:inset 0 0 0 1px var(--acc)}
+.btn:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+#bar{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(env(safe-area-inset-bottom,0px) + 14px);padding:10px;display:flex;flex-direction:column;gap:8px;max-width:calc(100vw - 28px)}
+#bar .row{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none}
+#bar .row::-webkit-scrollbar{display:none}
+#bar .lbl{font-size:11.5px;color:var(--ink2);align-self:center;margin-right:2px;white-space:nowrap}
+#pwr::before{content:"";display:inline-block;width:8px;height:8px;border-radius:50%;background:#9aa5b1;margin-right:7px;vertical-align:1px}
+#pwr[aria-pressed="true"]::before{background:var(--ok)}
+#toast{position:fixed;left:50%;bottom:calc(env(safe-area-inset-bottom,0px) + 132px);transform:translate(-50%,10px);opacity:0;padding:10px 16px;font-weight:600;font-size:14px;transition:.25s;pointer-events:none;max-width:min(520px,90vw);text-align:center}
+#toast.show{opacity:1;transform:translate(-50%,0)}
+#loading{position:fixed;inset:0;display:grid;place-items:center;font-weight:700;font-size:15px;color:#4B5B70;background:#dfe4e8}
+#tip{position:fixed;pointer-events:none;padding:5px 9px;font-size:12.5px;font-weight:700;border-radius:8px;opacity:0;transition:opacity .12s}
+#tip.on{opacity:1}
+@media (max-width:760px){
+  #intro{max-width:calc(100vw - 28px);right:14px}
+  #intro.min{right:auto}
+  #info{top:auto;bottom:calc(env(safe-area-inset-bottom,0px) + 118px);left:14px;right:14px;width:auto;max-height:42vh;overflow:auto}
+}
+@media (prefers-reduced-motion: reduce){#info,#toast{transition:none}}
+</style>
+</head>
+<body>
+<canvas id="c" tabindex="0" aria-label="HPLC cihazının bulunduğu 3B laboratuvar sahnesi"></canvas>
+<div id="loading">Laboratuvar hazırlanıyor…</div>
+
+<section id="intro" class="panel">
+  <h1>HPLC cihazı, laboratuvar tezgâhında</h1>
+  <p>Cihazın etrafında dolaşın, yaklaşın ve kapakları açarak içindeki parçaları inceleyin. Bir parçaya dokununca ne işe yaradığı sağda görünür.</p>
+  <dl>
+    <dt>Sürükle</dt><dd>Etrafında dön</dd>
+    <dt>Tekerlek</dt><dd>Yaklaş / uzaklaş (dokunmatikte iki parmak)</dd>
+    <dt>Sağ tık</dt><dd>Kaydır</dd>
+    <dt>W A S D</dt><dd>Yürü (Q / E: alçal / yüksel)</dd>
+    <dt>Tıkla</dt><dd>Kapağı aç-kapat, parçayı tanı</dd>
+    <dt>Çift tıkla</dt><dd>O noktaya yaklaş</dd>
+  </dl>
+  <button class="tog" id="introTog" style="margin-top:8px">Yardımı gizle</button>
+</section>
+
+<aside id="info" class="panel" hidden aria-live="polite">
+  <button class="x" id="infoX" aria-label="Kapat">×</button>
+  <h2 id="infoT"></h2>
+  <p id="infoP"></p>
+  <div class="row" id="infoA"></div>
+</aside>
+
+<nav id="bar" class="panel" aria-label="Kontroller">
+  <div class="row" id="focusRow"><span class="lbl">Git</span></div>
+  <div class="row">
+    <span class="lbl">Kapaklar</span>
+    <span class="row" id="doorRow" style="flex-wrap:nowrap"></span>
+    <button class="btn" id="allDoors">Hepsini aç</button>
+    <button class="btn" id="pwr" aria-pressed="false">Cihazı aç</button>
+    <button class="btn pri" id="vrBtn">VR’a gir</button>
+  </div>
+</nav>
+<div id="tip" class="panel"></div>
+<div id="toast" class="panel" role="status"></div>
+
+<script src="https://cdn.jsdelivr.net/npm/three@0.147.0/build/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.147.0/examples/js/controls/OrbitControls.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.147.0/examples/js/geometries/RoundedBoxGeometry.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.147.0/examples/js/environments/RoomEnvironment.js"></script>
+<script>
+(async function(){
+"use strict";
+const $=s=>document.querySelector(s);
+let toastT;function toast(t,ms){const e=$('#toast');e.textContent=t;e.classList.add('show');clearTimeout(toastT);toastT=setTimeout(()=>e.classList.remove('show'),ms||3200);}
+if(!window.THREE){$('#loading').textContent='3B kitaplığı yüklenemedi. İnternet bağlantınızı kontrol edip sayfayı yenileyin.';return;}
+try{await Promise.race([document.fonts.ready,new Promise(r=>setTimeout(r,1500))]);}catch(e){}
+const FONT='"Archivo","Helvetica Neue",Arial,sans-serif';
+
+/* ================= renderer / scene ================= */
+const canvas=$('#c');
+const renderer=new THREE.WebGLRenderer({canvas,antialias:true});
+renderer.setPixelRatio(Math.min(devicePixelRatio,2));
+renderer.setSize(innerWidth,innerHeight,false);
+renderer.outputEncoding=THREE.sRGBEncoding;
+renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=0.82;
+renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;
+renderer.xr.enabled=true;
+const scene=new THREE.Scene();scene.background=new THREE.Color(0xdde3e8);
+const pmrem=new THREE.PMREMGenerator(renderer);
+scene.environment=pmrem.fromScene(new THREE.RoomEnvironment(),0.04).texture;
+const camera=new THREE.PerspectiveCamera(52,innerWidth/innerHeight,0.02,60);
+const dolly=new THREE.Group();scene.add(dolly);dolly.add(camera);
+camera.position.set(0.75,1.62,1.75);
+const controls=new THREE.OrbitControls(camera,canvas);
+controls.enableDamping=true;controls.dampingFactor=0.08;controls.minDistance=0.18;controls.maxDistance=5.5;
+controls.maxPolarAngle=Math.PI*0.53;controls.screenSpacePanning=true;controls.zoomSpeed=0.9;
+
+scene.add(new THREE.HemisphereLight(0xffffff,0x9aa4ac,0.25));
+const sun=new THREE.DirectionalLight(0xfff6ea,1.15);sun.position.set(-1.6,3.4,2.2);sun.castShadow=true;
+sun.shadow.mapSize.set(2048,2048);Object.assign(sun.shadow.camera,{left:-1.6,right:1.6,top:1.6,bottom:-1.2,near:0.5,far:8});sun.shadow.bias=-0.0004;sun.shadow.normalBias=0.02;
+scene.add(sun);
+
+/* ================= helpers ================= */
+const std=(c,o)=>new THREE.MeshStandardMaterial(Object.assign({color:c,roughness:.55,metalness:.05},o||{}));
+const M={
+  body:std(0xd6dadf,{roughness:.5}),bezel:std(0xc7ccd1),door:std(0xe1e4e8,{roughness:.42}),dark:std(0x1d2227,{roughness:.8}),liner:std(0x1b1f24,{roughness:.9}),
+  steel:std(0xc2c8ce,{metalness:.9,roughness:.28}),alu:std(0xb7bec5,{metalness:.75,roughness:.4}),black:std(0x15181b,{roughness:.6}),
+  glass:new THREE.MeshPhysicalMaterial({color:0xd8eaf3,roughness:.06,metalness:0,transparent:true,opacity:.22,depthWrite:false,side:THREE.DoubleSide}),
+  bottle:new THREE.MeshPhysicalMaterial({color:0xeaf4f8,roughness:.05,metalness:0,transparent:true,opacity:.28,depthWrite:false,side:THREE.DoubleSide}),
+  water:std(0x9fd0ec,{transparent:true,opacity:.55,roughness:.1,depthWrite:false}),meoh:std(0xe9f1f6,{transparent:true,opacity:.42,roughness:.1,depthWrite:false}),
+  capBlue:std(0x2a62b8,{roughness:.5}),capOrange:std(0xe0782a,{roughness:.5}),capRed:std(0xc33b3b),capGrey:std(0x5c6670),
+  peek:std(0xd8c69d,{roughness:.45}),line:std(0xf2f4f5,{transparent:true,opacity:.78,roughness:.3}),
+  ledOff:std(0x39424a,{roughness:.4}),ledOn:std(0x3ee06d,{emissive:0x23d35a,emissiveIntensity:2.2}),
+  top:std(0x30363c,{roughness:.62}),leg:std(0x9aa3ab,{metalness:.8,roughness:.35}),cab:std(0xf1f2f3,{roughness:.6}),
+  wall:std(0xd9dee2,{roughness:.95}),ceil:std(0xf3f4f5,{roughness:.95}),panel:std(0xffffff,{emissive:0xffffff,emissiveIntensity:1.1}),
+  hdpe:std(0xeef0f0,{roughness:.7}),screenOff:std(0x0a0d10,{roughness:.2,metalness:.2})
+};
+function mesh(geo,mat,x,y,z,parent,noShadow){const m=new THREE.Mesh(geo,mat);m.position.set(x||0,y||0,z||0);if(!noShadow){m.castShadow=true;m.receiveShadow=true;}(parent||scene).add(m);return m;}
+function box(w,h,d,mat,x,y,z,parent){return mesh(new THREE.BoxGeometry(w,h,d),mat,x,y,z,parent);}
+function cyl(rt,rb,h,mat,x,y,z,parent,seg){return mesh(new THREE.CylinderGeometry(rt,rb,h,seg||28),mat,x,y,z,parent);}
+function canvasTex(w,h,draw){const c=document.createElement('canvas');c.width=w;c.height=h;const x=c.getContext('2d');draw(x,w,h);const t=new THREE.CanvasTexture(c);t.encoding=THREE.sRGBEncoding;t.anisotropy=8;t.userData={canvas:c,ctx:x};return t;}
+function decal(tex,w,h,x,y,z,parent,emis){const mat=new THREE.MeshStandardMaterial({map:tex,roughness:.5,transparent:true});if(emis){mat.emissive=new THREE.Color(0xffffff);mat.emissiveMap=tex;mat.emissiveIntensity=emis;}const m=new THREE.Mesh(new THREE.PlaneGeometry(w,h),mat);m.position.set(x,y,z);parent.add(m);return m;}
+function tube(points,radius,mat,parent,seg){const curve=new THREE.CatmullRomCurve3(points.map(p=>new THREE.Vector3(...p)),false,'centripetal');const m=mesh(new THREE.TubeGeometry(curve,seg||80,radius,8,false),mat,0,0,0,parent);return m;}
+function wrap(ctx,text,maxW){const words=text.split(' ');const lines=[];let l='';for(const w of words){const t=l?l+' '+w:w;if(ctx.measureText(t).width>maxW&&l){lines.push(l);l=w;}else l=t;}if(l)lines.push(l);return lines;}
+
+/* pick registry */
+const picks=[];function pick(obj,id){obj.userData.pick=id;picks.push(obj);return obj;}
+
+/* ================= room ================= */
+(function room(){
+  const tile=canvasTex(512,512,(x,w,h)=>{x.fillStyle='#a9b3ba';x.fillRect(0,0,w,h);for(let i=0;i<900;i++){x.fillStyle=`rgba(${Math.random()<.5?255:60},${Math.random()<.5?255:70},${Math.random()<.5?255:80},.05)`;x.fillRect(Math.random()*w,Math.random()*h,3+Math.random()*6,2);}x.strokeStyle='rgba(80,90,100,.35)';x.lineWidth=3;x.strokeRect(0,0,w,h);});
+  tile.wrapS=tile.wrapT=THREE.RepeatWrapping;tile.repeat.set(12,12);
+  const floor=mesh(new THREE.PlaneGeometry(9,9),std(0xffffff,{map:tile,roughness:.75}),0,0,0.9);floor.rotation.x=-Math.PI/2;floor.castShadow=false;
+  const back=mesh(new THREE.PlaneGeometry(9,3.2),M.wall,0,1.6,-1.25);back.castShadow=false;
+  const left=mesh(new THREE.PlaneGeometry(6,3.2),M.wall,-3.2,1.6,1.7);left.rotation.y=Math.PI/2;left.castShadow=false;
+  const right=mesh(new THREE.PlaneGeometry(6,3.2),M.wall,3.2,1.6,1.7);right.rotation.y=-Math.PI/2;right.castShadow=false;
+  const front=mesh(new THREE.PlaneGeometry(9,3.2),M.wall,0,1.6,4.6);front.rotation.y=Math.PI;front.castShadow=false;
+  const ceil=mesh(new THREE.PlaneGeometry(9,7),M.ceil,0,3.2,1.7);ceil.rotation.x=Math.PI/2;ceil.castShadow=false;
+  [[-1,0.2],[1,0.2],[-1,2.4],[1,2.4]].forEach(([x,z])=>{const p=box(1.1,0.02,0.55,M.panel,x,3.19,z);p.castShadow=false;});
+  box(9,0.1,0.02,M.bezel,0,0.05,-1.24);
+  // wall cabinets
+  [-2.5,-1.85].forEach(x=>{box(0.6,0.7,0.35,M.cab,x,2.25,-1.07);box(0.012,0.12,0.02,M.leg,x+0.24,2.0,-0.89);});
+  // poster
+  const post=canvasTex(700,980,(x,w,h)=>{x.fillStyle='#fbfcfd';x.fillRect(0,0,w,h);x.fillStyle='#1C4F8F';x.fillRect(0,0,w,150);x.fillStyle='#fff';x.font=`800 64px ${FONT}`;x.fillText('HPLC Laboratuvarı',40,98);
+    x.fillStyle='#14223A';x.font=`700 40px ${FONT}`;x.fillText('Çalışmaya başlamadan',40,230);x.fillText('önce',40,280);x.font=`500 34px ${FONT}`;
+    ['Laboratuvar önlüğü ve gözlük takın','Nitril eldiven kullanın','Mobil faz şişelerini kapalı tutun','Atık bidonunun seviyesini kontrol edin','Sızıntıda pompayı durdurun','Cihaz kayıt defterini doldurun'].forEach((t,i)=>{x.fillStyle='#22894A';x.beginPath();x.arc(58,372+i*92,12,0,7);x.fill();x.fillStyle='#14223A';x.fillText(t,88,384+i*92);});});
+  decal(post,0.5,0.7,1.05,1.7,-1.245,scene);
+  // window light patch on left wall
+  const win=box(0.02,1.1,1.6,std(0xeaf4fb,{emissive:0xdfefff,emissiveIntensity:.6}),-3.19,1.75,0.9);win.castShadow=false;
+})();
+
+/* ================= bench ================= */
+const BENCH_Y=0.90;
+(function bench(){
+  const top=mesh(new THREE.RoundedBoxGeometry(2.1,0.04,0.85,2,0.008),M.top,0,BENCH_Y-0.02,-0.05);
+  [[-1.0,0.33],[1.0,0.33],[-1.0,-0.43],[1.0,-0.43]].forEach(([x,z])=>box(0.045,BENCH_Y-0.04,0.045,M.leg,x,(BENCH_Y-0.04)/2,z));
+  box(2.0,0.04,0.04,M.leg,0,0.12,-0.43);box(0.04,0.04,0.76,M.leg,-1.0,0.12,-0.05);box(0.04,0.04,0.76,M.leg,1.0,0.12,-0.05);
+  // drawer unit
+  box(0.52,0.76,0.72,M.cab,0.66,0.42,-0.08);
+  [0.66,0.43,0.2].forEach(y=>{box(0.5,0.002,0.002,M.bezel,0.66,y+0.115,0.281);box(0.16,0.014,0.02,M.leg,0.66,y+0.06,0.29);});
+})();
+
+/* ================= HPLC stack ================= */
+const W=0.34,D=0.46,GAP=0.004,SX=-0.28,SZ=-0.1;
+const stack=new THREE.Group();stack.position.set(SX,BENCH_Y,SZ);scene.add(stack);
+const MODDEF=[
+  {id:'pump',name:'Pompa',sub:'İkili pompa ve degazör',h:0.18,door:'left',r:0.085},
+  {id:'as',name:'Numune alıcı',sub:'Otomatik enjektör',h:0.25,door:'top',r:0.12,glass:true},
+  {id:'oven',name:'Kolon fırını',sub:'Termostatlı kolon bölmesi',h:0.15,door:'left',r:0.085,glass:true},
+  {id:'det',name:'UV dedektör',sub:'Diyot dizili dedektör',h:0.16,door:'bottom',r:0.085},
+  {id:'solv',name:'Mobil faz kabini',sub:'Çözücü şişeleri',h:0.11,door:null}
+];
+const MOD={},DOORS={},LEDS=[],LCD={};
+function nameTex(name,sub,light){return canvasTex(512,128,(x,w,h)=>{x.clearRect(0,0,w,h);x.fillStyle='#1C4F8F';x.fillRect(0,18,8,92);x.fillStyle=light?'#ffffff':'#1d2733';x.font=`800 46px ${FONT}`;x.fillText(name,26,66);x.fillStyle=light?'#cfd6dd':'#5a6775';x.font=`500 30px ${FONT}`;x.fillText(sub,26,106);});}
+function lcdTex(lines,on){return canvasTex(256,96,(x,w,h)=>drawLcd(x,w,h,lines,on));}
+function drawLcd(x,w,h,lines,on){x.fillStyle=on?'#0e2a1c':'#11161a';x.fillRect(0,0,w,h);if(!on)return;x.fillStyle='#8ff0b0';x.font=`700 34px ${FONT}`;x.fillText(lines[0],14,42);x.font=`500 24px ${FONT}`;x.fillStyle='#6fd393';x.fillText(lines[1]||'',14,80);}
+
+let yAcc=0;
+for(const md of MODDEF){
+  const g=new THREE.Group();g.position.y=yAcc+md.h/2;stack.add(g);md.g=g;md.y0=yAcc;MOD[md.id]=md;
+  pick(g,'mod:'+md.id);
+  const h=md.h;
+  if(md.door){
+    const r=md.r,dw=W-0.016,dh=h-0.034,dcy=h/2-0.008-dh/2,ow=dw-0.014,oh=dh-0.014,oy=dcy;
+    Object.assign(md,{dw,dh,dcy,ow,oh,oy,zb:D/2-r});
+    box(W,h,D-r,M.body,0,0,-r/2,g);
+    const zf=D/2-r/2,topH=h/2-(oy+oh/2),botH=(oy-oh/2)+h/2,sw=(W-ow)/2;
+    box(W,topH,r,M.body,0,h/2-topH/2,zf,g);box(W,botH,r,M.body,0,-h/2+botH/2,zf,g);
+    box(sw,oh,r,M.body,-W/2+sw/2,oy,zf,g);box(sw,oh,r,M.body,W/2-sw/2,oy,zf,g);
+    // interior liner
+    const zb=D/2-r;
+    mesh(new THREE.PlaneGeometry(ow,oh),M.liner,0,oy,zb+0.001,g).receiveShadow=true;
+    const L1=mesh(new THREE.PlaneGeometry(r,oh),M.liner,-ow/2+0.0008,oy,zb+r/2,g);L1.rotation.y=Math.PI/2;
+    const L2=mesh(new THREE.PlaneGeometry(r,oh),M.liner,ow/2-0.0008,oy,zb+r/2,g);L2.rotation.y=-Math.PI/2;
+    const L3=mesh(new THREE.PlaneGeometry(ow,r),M.liner,0,oy-oh/2+0.0008,zb+r/2,g);L3.rotation.x=-Math.PI/2;
+    const L4=mesh(new THREE.PlaneGeometry(ow,r),M.liner,0,oy+oh/2-0.0008,zb+r/2,g);L4.rotation.x=Math.PI/2;
+    makeDoor(md);
+  }else{
+    box(W,h,D,M.body,0,0,0,g);
+  }
+  // bottom strip: power + LED (not on solvent cabinet)
+  if(md.door){
+    const pb=cyl(0.008,0.008,0.006,M.bezel,-W/2+0.022,-h/2+0.013,D/2+0.003,g);pb.rotation.x=Math.PI/2;pick(pb,'power');
+    const led=mesh(new THREE.SphereGeometry(0.0035,12,8),M.ledOff,-W/2+0.044,-h/2+0.013,D/2+0.001,g);LEDS.push(led);
+    decal(canvasTex(256,48,(x,w,h)=>{x.fillStyle='#6b7783';x.font=`600 26px ${FONT}`;x.fillText('Güç',0,34);}),0.03,0.0056,-W/2+0.07,-h/2+0.013,D/2+0.0006,g);
+  }
+  yAcc+=h+GAP;
+}
+const STACK_TOP=yAcc-GAP;
+
+function makeDoor(md){
+  const t=0.012,{dw,dh,dcy}=md,g=md.g;
+  const pivot=new THREE.Group(),inner=new THREE.Group();
+  if(md.door==='left'){pivot.position.set(-dw/2,dcy,D/2);inner.position.set(dw/2,0,t/2);}
+  if(md.door==='top'){pivot.position.set(0,dcy+dh/2,D/2);inner.position.set(0,-dh/2,t/2);}
+  if(md.door==='bottom'){pivot.position.set(0,dcy-dh/2,D/2);inner.position.set(0,dh/2,t/2);}
+  pivot.add(inner);g.add(pivot);
+  const mat=M.door.clone();
+  if(md.glass){
+    const b=0.016,tb=0.034;
+    box(dw,tb,t,mat,0,dh/2-tb/2,0,inner);box(dw,b,t,mat,0,-dh/2+b/2,0,inner);
+    box(b,dh-tb-b,t,mat,-dw/2+b/2,(b-tb)/2,0,inner);box(b,dh-tb-b,t,mat,dw/2-b/2,(b-tb)/2,0,inner);
+    const gl=mesh(new THREE.BoxGeometry(dw-2*b,dh-tb-b,0.003),M.glass,0,(b-tb)/2,0.002,inner);gl.castShadow=false;
+    decal(nameTex(md.name,md.sub),0.15,0.0375,-dw/2+0.085,dh/2-tb/2,t/2+0.0006,inner);
+  }else{
+    box(dw,dh,t,mat,0,0,0,inner);
+    decal(nameTex(md.name,md.sub),0.16,0.04,-dw/2+0.09,dh/2-0.03,t/2+0.0006,inner);
+    box(0.0025,dh*0.6,0.004,M.bezel,dw/2-0.012,0,t/2+0.001,inner); // accent line
+  }
+  // handle
+  if(md.door==='left')box(0.008,0.05,0.012,M.bezel,dw/2-0.012,0,t/2+0.006,inner);
+  if(md.door==='top')box(0.08,0.008,0.012,M.bezel,0,-dh/2+0.012,t/2+0.006,inner);
+  if(md.door==='bottom')box(0.08,0.008,0.012,M.bezel,0,dh/2-0.012,t/2+0.006,inner);
+  const angle={left:-1.75,top:-1.22,bottom:1.32}[md.door];
+  const d={id:md.id,pivot,axis:md.door==='left'?'y':'x',open:false,cur:0,angle,inner};
+  pick(pivot,'door:'+md.id);DOORS[md.id]=d;
+}
+
+/* ---------- pump interior ---------- */
+(function(){const md=MOD.pump,g=md.g,zb=md.zb,oy=md.oy;
+  [-0.085,-0.015].forEach((x,i)=>{
+    const head=new THREE.Group();head.position.set(x,oy+0.004,zb);g.add(head);pick(head,'pumphead');
+    box(0.052,0.074,0.022,M.alu,0,0,0.012,head);
+    const c=cyl(0.019,0.019,0.04,M.steel,0,0,0.042,head);c.rotation.x=Math.PI/2;
+    const cap=cyl(0.012,0.012,0.008,M.steel,0,0,0.066,head);cap.rotation.x=Math.PI/2;
+    cyl(0.0055,0.0055,0.018,M.steel,0,0.035,0.045,head);cyl(0.0055,0.0055,0.018,M.steel,0,-0.035,0.045,head);
+    box(0.016,0.01,0.01,M.dark,0,-0.046,0.045,head);
+  });
+  tube([[-0.085,oy+0.044,zb+0.045],[-0.05,oy+0.06,zb+0.05],[-0.015,oy-0.044,zb+0.045]],0.0012,M.steel,g);
+  const pv=new THREE.Group();pv.position.set(0.075,oy-0.005,zb);g.add(pv);pick(pv,'purge');
+  const pb=cyl(0.016,0.016,0.03,M.steel,0,0,0.015,pv);pb.rotation.x=Math.PI/2;
+  const kn=cyl(0.012,0.012,0.02,M.black,0,0,0.04,pv);kn.rotation.x=Math.PI/2;
+  box(0.036,0.007,0.008,M.black,0,0,0.052,pv);
+  tube([[-0.015,oy+0.039,zb+0.045],[0.03,oy+0.04,zb+0.04],[0.075,oy-0.005,zb+0.03]],0.0012,M.steel,g);
+  // degasser block
+  const dg=box(0.06,0.03,0.04,M.dark,0.11,oy+0.045,zb+0.02,g);pick(dg,'degasser');
+  [-0.008,0.008].forEach(dx=>{const p=cyl(0.003,0.003,0.012,M.steel,0.11+dx,oy+0.045,zb+0.045,g);p.rotation.x=Math.PI/2;});
+  // pump LCD on door
+  const tex=lcdTex(['—',''],false);LCD.pump=tex;
+  decal(tex,0.064,0.024,DOORS.pump.inner.children.length?0.1:0.1,md.dh/2-0.028,0.0066,DOORS.pump.inner,0.9);
+})();
+
+/* ---------- autosampler interior ---------- */
+const VIAL={};
+(function(){const md=MOD.as,g=md.g,zb=md.zb,oy=md.oy,oh=md.oh,ow=md.ow;
+  const trayY=oy-oh/2+0.012,zc=zb+md.r/2-0.004;
+  const tray=box(ow-0.03,0.012,md.r-0.02,M.alu,0,trayY,zc,g);
+  const vg=new THREE.Group();g.add(vg);pick(vg,'vials');
+  const cols=10,rows=3,n=cols*rows;const vh=0.032;
+  const gl=new THREE.InstancedMesh(new THREE.CylinderGeometry(0.0058,0.0058,vh,16),M.bottle,n);
+  const cp=new THREE.InstancedMesh(new THREE.CylinderGeometry(0.0062,0.0062,0.008,16),M.capBlue,n);
+  const lq=new THREE.InstancedMesh(new THREE.CylinderGeometry(0.005,0.005,0.02,12),std(0xf5f0d8,{transparent:true,opacity:.65,depthWrite:false}),n);
+  const m4=new THREE.Matrix4();let k=0;
+  for(let r=0;r<rows;r++)for(let c=0;c<cols;c++){const x=-0.108+c*0.024,z=zc-0.027+r*0.027,yb=trayY+0.006;
+    m4.makeTranslation(x,yb+vh/2,z);gl.setMatrixAt(k,m4);m4.makeTranslation(x,yb+vh+0.004,z);cp.setMatrixAt(k,m4);
+    m4.makeTranslation(x,yb+0.011,z);if(k>=19)m4.scale(new THREE.Vector3(0,0,0));lq.setMatrixAt(k,m4);k++;}
+  [gl,cp,lq].forEach(o=>{o.castShadow=true;vg.add(o);});
+  // gantry + needle
+  const railY=oy+oh/2-0.018;
+  box(ow-0.02,0.012,0.012,M.steel,0,railY,zb+0.015,g);
+  const arm=new THREE.Group();arm.position.set(-0.04,railY,0);g.add(arm);pick(arm,'needle');VIAL.arm=arm;
+  box(0.035,0.02,md.r-0.03,M.bezel,0,-0.006,zb+md.r/2,arm);
+  const car=box(0.03,0.05,0.03,M.dark,0,-0.035,zc+0.027,arm);
+  cyl(0.0008,0.0008,0.05,M.steel,0,-0.085,zc+0.027,arm,8);
+  // injection valve on right
+  const iv=new THREE.Group();iv.position.set(ow/2-0.028,oy+0.03,zb);g.add(iv);pick(iv,'injvalve');
+  const ivb=cyl(0.022,0.022,0.02,M.steel,0,0,0.01,iv);ivb.rotation.x=Math.PI/2;
+  for(let i=0;i<6;i++){const a=i*Math.PI/3,p=cyl(0.0035,0.0035,0.01,M.steel,Math.cos(a)*0.014,Math.sin(a)*0.014,0.024,iv,10);p.rotation.x=Math.PI/2;}
+  tube([[ow/2-0.028,oy+0.03,zb+0.028],[ow/2-0.05,oy+0.06,zb+0.05],[-0.04,railY-0.035,zb+0.06]],0.0012,M.peek,g,40);
+})();
+
+/* ---------- column compartment ---------- */
+(function(){const md=MOD.oven,g=md.g,zb=md.zb,oy=md.oy,ow=md.ow;
+  const hx1=box(0.045,0.07,0.035,M.alu,-ow/2+0.03,oy,zb+0.02,g),hx2=box(0.045,0.07,0.035,M.alu,ow/2-0.03,oy,zb+0.02,g);pick(hx1,'heatex');pick(hx2,'heatex');
+  const col=new THREE.Group();col.position.set(0,oy+0.01,zb+0.055);g.add(col);pick(col,'column');
+  const body=cyl(0.0055,0.0055,0.16,M.steel,0,0,0,col);body.rotation.z=Math.PI/2;
+  const lab=canvasTex(512,64,(x,w,h)=>{x.fillStyle='#1d4e8f';x.fillRect(0,0,w,h);x.fillStyle='#fff';x.font=`700 32px ${FONT}`;x.fillText('C18  150 × 4,6 mm  5 µm   →',16,44);});
+  lab.center.set(.5,.5);lab.rotation=-Math.PI/2;
+  const sl=mesh(new THREE.CylinderGeometry(0.0058,0.0058,0.09,24,1,true),new THREE.MeshStandardMaterial({map:lab,roughness:.5}),0,0,0,col);sl.rotation.z=Math.PI/2;sl.rotation.x=Math.PI;
+  [-0.086,0.086].forEach(x=>{const f=cyl(0.0085,0.0085,0.014,M.steel,x,0,0,col,6);f.rotation.z=Math.PI/2;const n=cyl(0.005,0.005,0.012,M.peek,x+Math.sign(x)*0.012,0,0,col,12);n.rotation.z=Math.PI/2;});
+  [-0.05,0.05].forEach(x=>box(0.008,0.02,0.02,M.dark,x,-0.012,-0.008,col));
+  tube([[-ow/2+0.03,oy+0.01,zb+0.04],[-ow/2+0.05,oy+0.01,zb+0.055],[-0.104,oy+0.01,zb+0.055]],0.0012,M.steel,g,30);
+  tube([[0.104,oy+0.01,zb+0.055],[ow/2-0.05,oy+0.01,zb+0.055],[ow/2-0.03,oy+0.01,zb+0.04]],0.0012,M.steel,g,30);
+  const tex=lcdTex(['—',''],false);LCD.oven=tex;
+  decal(tex,0.06,0.0225,0.1,md.dh/2-0.017,0.0066,DOORS.oven.inner,0.9);
+})();
+
+/* ---------- detector interior ---------- */
+let lampCore,lampLight,beam;
+(function(){const md=MOD.det,g=md.g,zb=md.zb,oy=md.oy,ow=md.ow;
+  const lg=new THREE.Group();lg.position.set(-0.085,oy-0.008,zb+0.04);g.add(lg);pick(lg,'lamp');
+  box(0.06,0.012,0.05,M.black,0,-0.035,-0.012,lg);
+  cyl(0.011,0.011,0.012,M.black,0,-0.024,0,lg);
+  cyl(0.012,0.012,0.042,M.bottle,0,0.004,0,lg);
+  lampCore=mesh(new THREE.SphereGeometry(0.0045,16,12),std(0x6c6b75,{emissive:0x000000}),0,0.008,0,lg);
+  box(0.004,0.03,0.004,M.steel,-0.006,-0.008,0,lg);box(0.004,0.03,0.004,M.steel,0.006,-0.008,0,lg);
+  lampLight=new THREE.PointLight(0xb9a4ff,0,0.35,2);lampLight.position.set(0,0.008,0.01);lg.add(lampLight);
+  const ob=box(0.11,0.06,0.05,M.bezel,0.025,oy,zb+0.026,g);pick(ob,'optics');
+  decal(canvasTex(256,64,(x,w,h)=>{x.fillStyle='#5a6775';x.font=`700 28px ${FONT}`;x.fillText('Optik birim',8,40);}),0.06,0.015,0.025,oy+0.012,zb+0.0515,g);
+  const fc=new THREE.Group();fc.position.set(0.11,oy,zb+0.035);g.add(fc);pick(fc,'flowcell');
+  box(0.03,0.034,0.03,M.steel,0,0,0,fc);
+  [0.01,-0.01].forEach(y=>{const p=cyl(0.004,0.004,0.012,M.peek,0.017,y,0.006,fc,10);p.rotation.z=Math.PI/2;});
+  beam=mesh(new THREE.CylinderGeometry(0.0012,0.0012,0.05,8),new THREE.MeshBasicMaterial({color:0xb9a4ff,transparent:true,opacity:0}),-0.055,oy,zb+0.04,g,true);beam.rotation.z=Math.PI/2;
+})();
+
+/* ---------- solvent cabinet & bottles ---------- */
+(function(){const md=MOD.solv,g=md.g,h=md.h;
+  [[W,0.016,0.006,0,h/2+0.008,D/2-0.003],[W,0.016,0.006,0,h/2+0.008,-D/2+0.003],[0.006,0.016,D,W/2-0.003,h/2+0.008,0],[0.006,0.016,D,-W/2+0.003,h/2+0.008,0]].forEach(a=>box(a[0],a[1],a[2],M.bezel,a[3],a[4],a[5],g));
+  decal(nameTex(md.name,md.sub),0.16,0.04,-W/2+0.1,0,D/2+0.0006,g);
+  const prof=[[0,0],[0.042,0],[0.045,0.004],[0.045,0.15],[0.041,0.168],[0.028,0.182],[0.02,0.188],[0.02,0.205],[0,0.205]].map(p=>new THREE.Vector2(p[0],p[1]));
+  const bGeo=new THREE.LatheGeometry(prof,36);
+  const B=[{id:'bottleA',x:-0.075,z:0.08,liq:M.water,fill:0.12,cap:M.capBlue,t:'A',s:'Su + %0,1 H₃PO₄'},{id:'bottleB',x:0.075,z:0.08,liq:M.meoh,fill:0.1,cap:M.capOrange,t:'B',s:'Metanol'},
+           {id:'bottleC',x:-0.075,z:-0.1,liq:M.meoh,fill:0.06,cap:M.capGrey,t:'C',s:'%10 metanol (yıkama)'},{id:'bottleD',x:0.075,z:-0.1,liq:null,fill:0,cap:M.capGrey,t:'D',s:'Boş, yedek'}];
+  B.forEach(b=>{
+    const bg=new THREE.Group();bg.position.set(b.x,h/2+0.004,b.z);g.add(bg);pick(bg,b.id);
+    const gm=mesh(bGeo,M.bottle,0,0,0,bg);gm.castShadow=false;
+    if(b.liq){const lm=mesh(new THREE.CylinderGeometry(0.042,0.042,b.fill,32),b.liq,0,b.fill/2+0.003,0,bg);lm.castShadow=false;}
+    cyl(0.024,0.024,0.026,b.cap,0,0.215,0,bg);
+    const lt=canvasTex(512,180,(x,w,h)=>{x.fillStyle='#fbfbf8';x.fillRect(0,0,w,h);x.fillStyle=b.cap===M.capBlue?'#2a62b8':b.cap===M.capOrange?'#e0782a':'#5c6670';x.fillRect(0,0,w,26);x.fillStyle='#14223A';x.font=`800 64px ${FONT}`;x.fillText(b.t,22,104);x.font=`600 34px ${FONT}`;x.fillText(b.s,88,98);x.font=`500 24px ${FONT}`;x.fillStyle='#5a6775';x.fillText('HPLC saflığında, süzülmüş',88,146);});
+    const lab=mesh(new THREE.CylinderGeometry(0.0458,0.0458,0.06,32,1,true,-Math.PI*0.32,Math.PI*0.64),new THREE.MeshStandardMaterial({map:lt,roughness:.7,side:THREE.DoubleSide}),0,0.075,0,bg);lab.castShadow=false;
+    lab.rotation.y=-Math.PI/2+Math.PI/2;
+    if(b.liq){// solvent line
+      const by=md.y0+h+0.004,cx=b.x,cz=b.z;
+      tube([[cx,by+0.228,cz],[cx,by+0.27,cz],[cx*0.6,by+0.27,-0.12],[-0.12+cx*0.1,by+0.05,-D/2-0.012],[-0.12+cx*0.1,0.3,-D/2-0.012],[-0.12+cx*0.1,0.1,-D/2-0.012],[-0.1,0.1,-D/2+0.01]],0.0024,M.line,stack,120);
+    }
+  });
+})();
+
+/* ---------- external capillaries & waste ---------- */
+(function(){
+  const xR=W/2+0.007,zF=D/2-0.02,pY=MOD.pump.y0,aY=MOD.as.y0,oY=MOD.oven.y0,dY=MOD.det.y0;
+  // pump -> autosampler
+  tube([[W/2-0.02,pY+0.1,zF],[xR,pY+0.1,zF],[xR,pY+0.17,zF],[xR,aY+0.14,zF],[W/2-0.02,aY+0.15,zF]],0.0013,M.steel,stack,60);
+  // autosampler -> oven
+  tube([[W/2-0.02,aY+0.16,zF-0.02],[xR+0.006,aY+0.17,zF-0.02],[xR+0.006,aY+0.24,zF-0.02],[xR+0.006,oY+0.05,zF-0.02],[W/2-0.02,oY+0.07,zF-0.03]],0.0013,M.peek,stack,60);
+  // oven -> detector
+  tube([[W/2-0.02,oY+0.08,zF-0.04],[xR+0.012,oY+0.09,zF-0.04],[xR+0.012,oY+0.14,zF-0.04],[xR+0.012,dY+0.05,zF-0.04],[W/2-0.02,dY+0.074,zF-0.05]],0.0013,M.steel,stack,60);
+  const capOuter=[];
+  // detector -> waste (left side down)
+  const wx=-0.33;
+  tube([[-W/2+0.02,dY+0.06,zF-0.05],[-W/2-0.008,dY+0.06,zF-0.05],[-W/2-0.012,dY,zF-0.06],[-W/2-0.03,0.3,0.0],[wx+0.06,0.33,0.02],[wx,0.29,0.02],[wx,0.265,0.02]],0.0016,M.peek,stack,100);
+  // waste can
+  const wg=new THREE.Group();wg.position.set(wx,0,0.02);stack.add(wg);pick(wg,'waste');
+  mesh(new THREE.RoundedBoxGeometry(0.15,0.22,0.12,3,0.015),M.hdpe,0,0.11,0,wg);
+  cyl(0.02,0.02,0.03,M.capRed,0,0.235,0,wg);
+  box(0.05,0.03,0.016,M.hdpe,0.045,0.215,0,wg);
+  decal(canvasTex(256,256,(x,w,h)=>{x.fillStyle='#ffd23f';x.fillRect(0,0,w,h);x.fillStyle='#14223A';x.font=`800 60px ${FONT}`;x.fillText('Atık',30,90);x.font=`600 30px ${FONT}`;x.fillText('Organik çözücü',30,140);x.fillText('Yanıcı',30,180);x.strokeStyle='#14223A';x.lineWidth=6;x.strokeRect(8,8,w-16,h-16);}),0.08,0.08,0,0.1,0.0605,wg);
+})();
+
+/* ================= workstation ================= */
+let screenTex;
+(function(){
+  const pcg=new THREE.Group();pcg.position.set(0.42,BENCH_Y,-0.18);scene.add(pcg);pick(pcg,'pc');
+  box(0.22,0.012,0.16,M.black,0,0.006,0,pcg);box(0.04,0.2,0.025,M.black,0,0.11,-0.03,pcg);
+  const mon=new THREE.Group();mon.position.set(0,0.32,-0.01);mon.rotation.y=-0.28;pcg.add(mon);
+  mesh(new THREE.RoundedBoxGeometry(0.58,0.35,0.028,3,0.006),M.black,0,0,0,mon);
+  screenTex=canvasTex(1024,600,(x,w,h)=>{x.fillStyle='#07090b';x.fillRect(0,0,w,h);});
+  const scr=decal(screenTex,0.55,0.322,0,0,0.0145,mon,1.0);scr.material.roughness=.25;
+  // keyboard & mouse
+  const kt=canvasTex(512,180,(x,w,h)=>{x.fillStyle='#2a2f35';x.fillRect(0,0,w,h);x.fillStyle='#3d444c';for(let r=0;r<5;r++)for(let c=0;c<16;c++)x.fillRect(8+c*31,8+r*34,26,28);});
+  const kb=box(0.4,0.016,0.14,std(0x2a2f35),-0.06,0.008,0.33,pcg);kb.rotation.y=-0.1;
+  const kd=decal(kt,0.39,0.13,0,0.0085,0,kb);kd.rotation.x=-Math.PI/2;
+  const ms=mesh(new THREE.SphereGeometry(0.03,20,12),std(0x2a2f35),0.22,0.012,0.33,pcg);ms.scale.set(0.7,0.35,1.05);
+  // notebook & vial rack on bench
+  const nb=box(0.21,0.012,0.28,std(0x2c5d8f),-0.25,0.006,0.38,pcg);nb.rotation.y=0.25;
+})();
+(function(){
+  const rg=new THREE.Group();rg.position.set(-0.92,BENCH_Y,0.12);scene.add(rg);pick(rg,'rack');
+  box(0.2,0.04,0.09,std(0xf0f3f5),0,0.02,0,rg);
+  for(let i=0;i<6;i++){cyl(0.0058,0.0058,0.032,M.bottle,-0.075+i*0.03,0.056,0.0,rg,16);cyl(0.0062,0.0062,0.008,i<2?M.capRed:M.capBlue,-0.075+i*0.03,0.076,0,rg,16);}
+  const bk=new THREE.LatheGeometry([[0,0],[0.035,0],[0.036,0.09],[0.04,0.095]].map(p=>new THREE.Vector2(p[0],p[1])),28);
+  const bm=mesh(bk,M.bottle,0.17,0,0.02,rg);bm.castShadow=false;mesh(new THREE.CylinderGeometry(0.033,0.033,0.04,24),M.water,0.17,0.021,0.02,rg).castShadow=false;
+})();
+
+/* ================= screen drawing ================= */
+const S={power:false,info:null,hover:null,t:0};
+function chrom(t){const g=(c,s,h)=>h*Math.exp(-((t-c)**2)/(2*s*s));return g(1.5,0.012,0.04)-g(1.47,0.012,0.03)+g(3.08,0.035,0.78)+g(5.34,0.055,0.22);}
+function drawScreen(prog){
+  const c=screenTex.userData.ctx,w=1024,h=600;
+  if(!S.power){c.fillStyle='#07090b';c.fillRect(0,0,w,h);c.fillStyle='rgba(255,255,255,.04)';c.fillRect(0,0,w,h*0.4);screenTex.needsUpdate=true;return;}
+  c.fillStyle='#eef2f5';c.fillRect(0,0,w,h);
+  c.fillStyle='#1C4F8F';c.fillRect(0,0,w,54);c.fillStyle='#fff';c.font=`700 26px ${FONT}`;c.fillText('HPLC Kontrol  |  Yöntem: PARA_KAF_01  |  Sekans: TABLET_2026',18,36);
+  c.fillStyle='#ffffff';c.fillRect(14,68,250,518);c.fillStyle='#14223A';c.font=`700 22px ${FONT}`;c.fillText('Durum',30,100);
+  [['Pompa','147 bar, 1,00 mL/dk'],['Numune alıcı','Hazır, 10 µL'],['Kolon fırını','30,0 °C'],['Dedektör','260 nm, lamba açık']].forEach((r,i)=>{const y=140+i*70;c.fillStyle='#22894A';c.beginPath();c.arc(36,y-7,7,0,7);c.fill();c.fillStyle='#14223A';c.font=`700 20px ${FONT}`;c.fillText(r[0],52,y);c.fillStyle='#4B5B70';c.font=`500 17px ${FONT}`;c.fillText(r[1],52,y+24);});
+  c.fillStyle='#14223A';c.font=`700 20px ${FONT}`;c.fillText('Enjeksiyon 3 / 8: STD2',30,450);c.fillStyle='#d8dee3';c.fillRect(30,466,214,10);c.fillStyle='#1C4F8F';c.fillRect(30,466,214*prog,10);
+  const X0=300,Y0=540,PW=700,PH=440;c.fillStyle='#fff';c.fillRect(280,68,730,518);
+  c.strokeStyle='#e3e9ed';c.lineWidth=1;for(let i=0;i<=8;i++){const x=X0+i*PW/8;c.beginPath();c.moveTo(x,Y0);c.lineTo(x,Y0-PH);c.stroke();c.fillStyle='#4B5B70';c.font=`500 15px ${FONT}`;c.fillText(String(i),x-4,Y0+20);}
+  for(let i=0;i<=4;i++){const y=Y0-i*PH/4;c.beginPath();c.moveTo(X0,y);c.lineTo(X0+PW,y);c.stroke();}
+  c.strokeStyle='#1C4F8F';c.lineWidth=2.2;c.beginPath();const tm=8*prog;
+  for(let t=0;t<=tm;t+=0.01){const y=Y0-10-chrom(t)*PH*0.95-Math.sin(t*37)*0.6;const x=X0+t/8*PW;t?c.lineTo(x,y):c.moveTo(x,y);}c.stroke();
+  c.fillStyle='#4B5B70';c.font=`500 15px ${FONT}`;c.fillText('Zaman (dk)',X0+PW/2-30,Y0+40);c.fillText('mAU',X0-2,82);
+  if(tm>3.3){c.fillStyle='#C2304E';c.font=`700 16px ${FONT}`;c.fillText('3,08',X0+3.08/8*PW-14,Y0-PH*0.78-18);}
+  if(tm>5.6){c.fillStyle='#13798A';c.font=`700 16px ${FONT}`;c.fillText('5,34',X0+5.34/8*PW-14,Y0-PH*0.24-24);}
+  screenTex.needsUpdate=true;
+}
+drawScreen(0);
+
+/* ================= info ================= */
+const INFO={
+  pump:['Pompa','Mobil fazı sabit akış hızında ve yüksek basınçta (bu modelde 600 bara kadar) iletir; A ve B kanallarını istenen oranda karıştırır. Kapağın arkasında iki pompa kafası, çek valfler ve purge valfi vardır. Degazör de bu modülün içindedir.'],
+  pumphead:['Pompa kafası','İçinde safir bir piston ileri geri hareket eder. Giriş ve çıkış çek valfleri sıvının yalnızca tek yönde akmasını sağlar. İki kafa sırayla çalışarak akışı darbesiz hâle getirir. Piston contaları aşındığında sızıntı ve basınç dalgalanması görülür.'],
+  purge:['Purge valfi','Düğme saat yönünün tersine çevrilince akış kolon yerine atığa yönlenir. Böylece hatlardaki hava ve eski çözücü yüksek akışla (ör. 5 mL/dk) dışarı atılır. Analizden önce mutlaka kapatılır; açık kalırsa basınç oluşmaz.'],
+  degasser:['Vakum degazör','Çözücü, gaz geçiren ince borulardan vakum altında geçirilir; çözünmüş hava uzaklaşır. Kabarcıklar pompada basınç dalgalanmasına, dedektörde gürültüye yol açar.'],
+  as:['Numune alıcı','Tepsideki viallerden programlanan hacmi (ör. 10 µL) çeker ve enjeksiyon valfiyle akışa verir. Kapak açıldığında güvenlik nedeniyle kol hareketi durur.'],
+  vials:['Vialler','2 mL’lik cam vialler septumlu kapakla kapatılır. Yaklaşık üçte iki doldurulur, dipte hava kabarcığı kalmamalıdır. Her vialin yuva numarası sekans tablosuyla aynı olmalıdır.'],
+  needle:['İğne ve kol','Kol, seçilen vialin üstüne gelir; iğne septumu delip numuneyi çeker ve enjeksiyon portuna taşır. Enjeksiyonlar arasında iğnenin dışı yıkanarak bir numunenin ötekine taşınması önlenir.'],
+  injvalve:['Enjeksiyon valfi','Altı yollu bir döner valftir. Yükleme konumunda numune döngüye çekilir; enjeksiyon konumunda döngü pompa akışına bağlanır ve numune kolona gider.'],
+  oven:['Kolon fırını','Kolonu sabit sıcaklıkta tutar (ör. 30,0 °C). Sıcaklık birkaç derece oynarsa alıkonma süreleri de kayar. Kapak kapalıyken sıcaklık daha kararlıdır.'],
+  heatex:['Isı değiştirici','Mobil faz kolona girmeden önce bu bloktan geçerek kolon sıcaklığına getirilir. Soğuk çözücünün kolona girmesi pik şeklini bozabilir.'],
+  column:['Kolon','C18 ters faz, 150 mm uzunluk, 4,6 mm iç çap, 5 µm tanecik. Ayrım burada gerçekleşir. Üzerindeki ok akış yönünü gösterir; ters takılmamalıdır. Bağlantılar elle sıkılır, aşırı sıkmak bağlantı halkasını ezer.'],
+  det:['UV dedektör','Akış hücresinden geçen ışığın ne kadarının soğurulduğunu ölçer ve sinyali mAU olarak verir. Kapağın arkasında döteryum lambası, optik birim ve akış hücresi vardır.'],
+  lamp:['Döteryum lambası','190–400 nm aralığında ışık verir. Isınması 20–30 dakika sürer, ömrü yaklaşık 2000 saattir. Değiştirirken lamba soğumuş olmalı ve cam kısmına çıplak elle dokunulmamalıdır; parmak izi ışığı zayıflatır.'],
+  optics:['Optik birim','Işık bir ızgarada dalga boylarına ayrılır ve diyot dizisine düşer. Böylece dedektör aynı anda birçok dalga boyunda ölçüm yapabilir.'],
+  flowcell:['Akış hücresi','Genellikle 10 mm optik yollu, yaklaşık 13 µL hacimli, kuvars pencereli bir hücredir. İçinde hava kabarcığı ya da kir kalırsa taban çizgisi gürültülü olur.'],
+  solv:['Mobil faz kabini','Çözücü şişeleri cihazın üstünde durur; dökülen sıvı tavada toplanır. Şişelerdeki giriş filtreleri partiküllerin pompaya ulaşmasını engeller.'],
+  bottleA:['A şişesi: sulu faz','Su ve %0,1 fosforik asit. Asit, analitlerin iyonlaşmasını baskılayarak pik şeklini iyileştirir. Sulu fazda mikroorganizma üreyebileceği için birkaç günde bir tazelenir.'],
+  bottleB:['B şişesi: metanol','Organik faz. Oranı arttıkça bileşikler kolondan daha hızlı çıkar. Yanıcıdır, şişe kapalı tutulmalıdır.'],
+  bottleC:['C şişesi: yıkama çözücüsü','%10 metanol. Analiz bittikten sonra asidi kolondan uzaklaştırmak için kullanılır.'],
+  bottleD:['D şişesi','Yedek kanal, şu an boş. Kullanılmayan kanalın hattı da çözücü içinde bekletilmelidir; kuru hat pompaya hava taşır.'],
+  waste:['Atık bidonu','Dedektörden çıkan mobil faz buraya akar. Seviyesi her analizden önce kontrol edilir; organik atık kurallarına göre bertaraf edilir.'],
+  pc:['Kontrol yazılımı','Modülleri yönetir; yöntem, sekans, veri toplama, pik entegrasyonu ve raporlama burada yapılır. Cihaz açıkken ekranda canlı kromatogram görürsünüz.'],
+  rack:['Hazırlanmış vialler','Standartlar ve numuneler süzülüp viallere aktarılmış, tepsiye yerleştirilmeyi bekliyor.'],
+  power:['Güç düğmesi','Modülün güç düğmesi. Bu sahnede herhangi birine basmak bütün sistemi açar ya da kapatır.']
+};
+const MODOF={pump:'pump',pumphead:'pump',purge:'pump',degasser:'pump',as:'as',vials:'as',needle:'as',injvalve:'as',oven:'oven',heatex:'oven',column:'oven',det:'det',lamp:'det',optics:'det',flowcell:'det'};
+const FOCUS={
+  overview:{t:[SX+0.1,BENCH_Y+0.45,SZ],c:[SX+0.95,1.62,1.75]},
+  pump:{mod:'pump'},as:{mod:'as'},oven:{mod:'oven'},det:{mod:'det'},
+  solv:{t:[SX,BENCH_Y+STACK_TOP+0.1,SZ+0.02],c:[SX+0.3,BENCH_Y+STACK_TOP+0.42,SZ+0.85]},
+  pc:{t:[0.42,BENCH_Y+0.3,-0.18],c:[0.25,BENCH_Y+0.45,0.55]}
+};
+function focusOf(k){const f=FOCUS[k];if(f.mod){const md=MOD[f.mod];const y=BENCH_Y+md.y0+md.h/2;return {t:[SX,y,SZ+D/2-0.04],c:[SX+0.14,y+0.08,SZ+D/2+0.5]};}return f;}
+function idName(id){if(id.startsWith('door:')||id.startsWith('mod:'))return id.split(':')[1];return id;}
+
+function showInfo(id){
+  const key=idName(id);const inf=INFO[key];if(!inf)return;S.info=key;
+  $('#infoT').textContent=inf[0];$('#infoP').textContent=inf[1];
+  const mod=MODOF[key]||(MOD[key]&&MOD[key].door?key:null);const a=$('#infoA');a.innerHTML='';
+  if(mod&&DOORS[mod]){const b=document.createElement('button');b.className='btn pri';b.textContent=DOORS[mod].open?'Kapağı kapat':'Kapağı aç';b.onclick=()=>{toggleDoor(mod);};a.appendChild(b);}
+  const fk=mod||(FOCUS[key]?key:null)||(key.startsWith('bottle')?'solv':null);
+  if(fk){const b=document.createElement('button');b.className='btn';b.textContent='Yaklaş';b.onclick=()=>flyTo(fk);a.appendChild(b);}
+  if(key==='power'){const b=document.createElement('button');b.className='btn';b.textContent=S.power?'Cihazı kapat':'Cihazı aç';b.onclick=()=>{setPower(!S.power);showInfo('power');};a.appendChild(b);}
+  $('#info').hidden=false;drawVRInfo(inf);
+}
+$('#infoX').onclick=()=>{$('#info').hidden=true;S.info=null;};
+
+/* ================= doors & power ================= */
+function toggleDoor(id,force){const d=DOORS[id];d.open=force===undefined?!d.open:force;refreshDoorUI();if(S.info&&(MODOF[S.info]===id||S.info===id))showInfo(S.info);}
+function refreshDoorUI(){
+  document.querySelectorAll('[data-door]').forEach(b=>{const o=DOORS[b.dataset.door].open;b.setAttribute('aria-pressed',o);});
+  const anyClosed=Object.values(DOORS).some(d=>!d.open);$('#allDoors').textContent=anyClosed?'Hepsini aç':'Hepsini kapat';
+}
+function setPower(on){
+  S.power=on;LEDS.forEach(l=>l.material=on?M.ledOn:M.ledOff);
+  lampCore.material.emissive.set(on?0xc9b8ff:0x000000);lampCore.material.emissiveIntensity=on?3:0;lampLight.intensity=on?0.6:0;beam.material.opacity=on?0.55:0;
+  const pc=LCD.pump.userData.ctx;drawLcd(pc,256,96,['147 bar','1,00 mL/dk'],on);LCD.pump.needsUpdate=true;
+  const oc=LCD.oven.userData.ctx;drawLcd(oc,256,96,['30,0 °C','hedef 30,0'],on);LCD.oven.needsUpdate=true;
+  drawScreen(0);
+  $('#pwr').setAttribute('aria-pressed',on);$('#pwr').textContent=on?'Cihazı kapat':'Cihazı aç';
+  toast(on?'Cihaz açıldı: pompa çalışıyor, dedektör lambası yandı.':'Cihaz kapatıldı.');
+}
+
+/* ================= HUD buttons ================= */
+[['overview','Genel'],['pump','Pompa'],['as','Numune alıcı'],['oven','Kolon fırını'],['det','Dedektör'],['solv','Şişeler'],['pc','Bilgisayar']].forEach(([k,n])=>{const b=document.createElement('button');b.className='btn';b.textContent=n;b.onclick=()=>{flyTo(k);if(k!=='overview')showInfo(k==='solv'?'solv':k);};$('#focusRow').appendChild(b);});
+[['pump','Pompa'],['as','Numune alıcı'],['oven','Fırın'],['det','Dedektör']].forEach(([k,n])=>{const b=document.createElement('button');b.className='btn';b.dataset.door=k;b.textContent=n;b.setAttribute('aria-pressed','false');b.onclick=()=>{toggleDoor(k);showInfo(k);};$('#doorRow').appendChild(b);});
+$('#allDoors').onclick=()=>{const open=Object.values(DOORS).some(d=>!d.open);Object.keys(DOORS).forEach(k=>DOORS[k].open=open);refreshDoorUI();};
+$('#pwr').onclick=()=>setPower(!S.power);
+$('#introTog').onclick=()=>{const m=$('#intro').classList.toggle('min');$('#introTog').textContent=m?'Kontrolleri göster':'Yardımı gizle';};
+if(innerWidth<760){$('#intro').classList.add('min');$('#introTog').textContent='Kontrolleri göster';}
+
+/* ================= camera fly ================= */
+let fly=null;
+function flyTo(k){const f=focusOf(k);fly={s:performance.now(),fc:camera.position.clone(),ft:controls.target.clone(),tc:new THREE.Vector3(...f.c),tt:new THREE.Vector3(...f.t)};}
+function flyToPoint(p){const dir=camera.position.clone().sub(controls.target).normalize();const dist=Math.max(0.35,Math.min(0.7,camera.position.distanceTo(p)*0.5));fly={s:performance.now(),fc:camera.position.clone(),ft:controls.target.clone(),tt:p.clone(),tc:p.clone().add(dir.multiplyScalar(dist))};}
+controls.target.set(...FOCUS.overview.t);camera.position.set(...FOCUS.overview.c);controls.update();
+
+/* ================= picking (desktop) ================= */
+const ray=new THREE.Raycaster(),ndc=new THREE.Vector2();
+const hl=new THREE.Box3Helper(new THREE.Box3(),0x2f7de1);hl.visible=false;scene.add(hl);
+function pickAt(cx,cy){const r=canvas.getBoundingClientRect();ndc.set(((cx-r.left)/r.width)*2-1,-((cy-r.top)/r.height)*2+1);ray.setFromCamera(ndc,camera);return firstPick(ray.intersectObjects(picks,true));}
+function firstPick(hits){for(const h of hits){let o=h.object;while(o){if(o.userData.pick)return {id:o.userData.pick,obj:o,point:h.point,dist:h.distance};o=o.parent;}}return null;}
+function setHover(p){S.hover=p;if(p){hl.box.setFromObject(p.obj);hl.visible=true;}else hl.visible=false;}
+function tipText(id){const k=idName(id);if(id.startsWith('door:'))return (DOORS[k].open?'Kapağı kapat: ':'Kapağı aç: ')+INFO[k][0];return INFO[k]?INFO[k][0]:'';}
+function activate(p){
+  if(!p)return;
+  if(p.id.startsWith('door:')){toggleDoor(idName(p.id));showInfo(p.id);return;}
+  if(p.id==='power'){setPower(!S.power);showInfo('power');return;}
+  showInfo(p.id);
+}
+let down=null;
+canvas.addEventListener('pointerdown',e=>{down={x:e.clientX,y:e.clientY,t:performance.now()};fly=null;});
+canvas.addEventListener('pointerup',e=>{if(!down)return;const moved=Math.hypot(e.clientX-down.x,e.clientY-down.y);if(moved<6&&e.button===0)activate(pickAt(e.clientX,e.clientY));down=null;});
+canvas.addEventListener('dblclick',e=>{const r=canvas.getBoundingClientRect();ndc.set(((e.clientX-r.left)/r.width)*2-1,-((e.clientY-r.top)/r.height)*2+1);ray.setFromCamera(ndc,camera);const h=ray.intersectObjects(scene.children,true).find(x=>x.object.visible&&x.object!==hl);if(h)flyToPoint(h.point);});
+canvas.addEventListener('pointermove',e=>{
+  if(e.pointerType!=='mouse')return;
+  const p=pickAt(e.clientX,e.clientY);const tip=$('#tip');
+  if(p){if(!S.hover||S.hover.obj!==p.obj)setHover(p);canvas.style.cursor='pointer';tip.textContent=tipText(p.id);tip.style.left=(e.clientX+14)+'px';tip.style.top=(e.clientY+14)+'px';tip.classList.add('on');}
+  else{if(S.hover)setHover(null);canvas.style.cursor='';tip.classList.remove('on');}
+});
+canvas.addEventListener('pointerleave',()=>{setHover(null);$('#tip').classList.remove('on');});
+const keys={};
+addEventListener('keydown',e=>{if(e.target.closest&&e.target.closest('input,textarea'))return;keys[e.key.toLowerCase()]=true;});
+addEventListener('keyup',e=>{keys[e.key.toLowerCase()]=false;});
+addEventListener('blur',()=>{for(const k in keys)keys[k]=false;});
+
+/* ================= VR ================= */
+const vrInfoTex=canvasTex(1024,560,(x,w,h)=>{});
+const vrPanel=new THREE.Mesh(new THREE.PlaneGeometry(0.56,0.306),new THREE.MeshBasicMaterial({map:vrInfoTex,transparent:true}));
+vrPanel.position.set(SX-0.55,1.42,SZ+0.25);vrPanel.rotation.y=0.45;vrPanel.visible=false;scene.add(vrPanel);
+function drawVRInfo(inf){
+  const x=vrInfoTex.userData.ctx,w=1024,h=560;x.clearRect(0,0,w,h);
+  x.fillStyle='rgba(18,26,35,.92)';x.beginPath();x.roundRect?x.roundRect(0,0,w,h,36):x.rect(0,0,w,h);x.fill();
+  x.fillStyle='#86B6F2';x.font=`800 54px ${FONT}`;x.fillText(inf[0],48,92);
+  x.fillStyle='#E3EAF0';x.font=`500 34px ${FONT}`;wrap(x,inf[1],w-96).slice(0,10).forEach((l,i)=>x.fillText(l,48,160+i*44));
+  vrInfoTex.needsUpdate=true;
+}
+drawVRInfo(['VR’da HPLC','Tetiğe basarak kapakları açıp kapatın ya da bir parçayı seçip bilgisini okuyun. Sol çubukla yürüyün, sağ çubukla dönün. Güç düğmesine basarak cihazı açabilirsiniz.']);
+const rayGeo=new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(0,0,0),new THREE.Vector3(0,0,-1)]);
+const ctrls=[0,1].map(i=>{
+  const c=renderer.xr.getController(i);const line=new THREE.Line(rayGeo,new THREE.LineBasicMaterial({color:0x86b6f2}));line.scale.z=3;c.add(line);c.userData.line=line;
+  const dot=new THREE.Mesh(new THREE.SphereGeometry(0.006,12,8),new THREE.MeshBasicMaterial({color:0x86b6f2}));dot.visible=false;scene.add(dot);c.userData.dot=dot;
+  c.addEventListener('connected',e=>{c.userData.src=e.data;line.visible=e.data.targetRayMode!=='gaze';});
+  c.addEventListener('disconnected',()=>{c.userData.src=null;});
+  c.addEventListener('selectstart',()=>{if(c.userData.hit)activate(c.userData.hit);});
+  dolly.add(c);
+  const grip=renderer.xr.getControllerGrip(i);const gm=new THREE.Mesh(new THREE.CylinderGeometry(0.018,0.022,0.11,16),std(0x2a2f35));gm.rotation.x=Math.PI/2;grip.add(gm);dolly.add(grip);
+  return c;
+});
+let saved=null;
+renderer.xr.addEventListener('sessionstart',()=>{
+  saved={p:camera.position.clone(),q:camera.quaternion.clone(),t:controls.target.clone()};
+  controls.enabled=false;dolly.position.set(SX+0.05,0,0.75);dolly.rotation.set(0,0,0);vrPanel.visible=true;
+  $('#vrBtn').textContent='VR’dan çık';hl.visible=false;
+});
+renderer.xr.addEventListener('sessionend',()=>{
+  dolly.position.set(0,0,0);dolly.rotation.set(0,0,0);vrPanel.visible=false;
+  if(saved){camera.position.copy(saved.p);camera.quaternion.copy(saved.q);controls.target.copy(saved.t);}
+  controls.enabled=true;controls.update();$('#vrBtn').textContent='VR’a gir';ctrls.forEach(c=>c.userData.dot.visible=false);
+  onResize();
+});
+let vrSupported=false;
+(async()=>{try{if(navigator.xr&&navigator.xr.isSessionSupported)vrSupported=await navigator.xr.isSessionSupported('immersive-vr');}catch(e){vrSupported=false;}
+  if(!vrSupported){$('#vrBtn').classList.remove('pri');$('#vrBtn').title='Bu tarayıcıda VR kullanılamıyor';}})();
+$('#vrBtn').onclick=async()=>{
+  const cur=renderer.xr.getSession();if(cur){cur.end();return;}
+  if(!vrSupported){toast('Bu tarayıcıda VR kullanılamıyor. Sayfayı Meta Quest gibi bir VR gözlüğünün tarayıcısında açın; sahne masaüstünde fare ile, telefonda dokunarak da gezilebilir.',6000);return;}
+  try{const s=await navigator.xr.requestSession('immersive-vr',{optionalFeatures:['local-floor','bounded-floor']});renderer.xr.setReferenceSpaceType('local-floor');await renderer.xr.setSession(s);}
+  catch(e){toast('VR oturumu başlatılamadı. Sayfayı doğrudan gözlüğün tarayıcısında açmayı deneyin.',5000);}
+};
+const tmpM=new THREE.Matrix4(),up=new THREE.Vector3(0,1,0),v1=new THREE.Vector3(),v2=new THREE.Vector3();
+function xrUpdate(dt){
+  let hovered=null;
+  for(const c of ctrls){
+    const src=c.userData.src;if(!src){c.userData.dot.visible=false;continue;}
+    tmpM.identity().extractRotation(c.matrixWorld);ray.ray.origin.setFromMatrixPosition(c.matrixWorld);ray.ray.direction.set(0,0,-1).applyMatrix4(tmpM);ray.far=6;
+    const hits=ray.intersectObjects(picks.concat([]),true);const p=firstPick(hits);c.userData.hit=p;
+    c.userData.line.scale.z=p?p.dist:3;c.userData.dot.visible=!!p;if(p){c.userData.dot.position.copy(p.point);hovered=hovered||p;}
+    const gp=src.gamepad;if(!gp||!gp.axes)continue;
+    const ax=gp.axes.length>=4?gp.axes[2]:gp.axes[0],ay=gp.axes.length>=4?gp.axes[3]:gp.axes[1];
+    if(src.handedness==='right'){
+      if(Math.abs(ax)>0.7&&!c.userData.turned){c.userData.turned=true;const xrCam=renderer.xr.getCamera();xrCam.getWorldPosition(v1);const a=-Math.sign(ax)*Math.PI/6;dolly.position.sub(v1).applyAxisAngle(up,a).add(v1);dolly.rotation.y+=a;}
+      if(Math.abs(ax)<0.3)c.userData.turned=false;
+    }else{
+      if(Math.abs(ax)>0.12||Math.abs(ay)>0.12){const xrCam=renderer.xr.getCamera();xrCam.getWorldDirection(v1);v1.y=0;v1.normalize();v2.crossVectors(v1,up).normalize();
+        dolly.position.addScaledVector(v1,-ay*1.1*dt).addScaledVector(v2,ax*1.1*dt);}
+    }
+  }
+  if(hovered){if(!S.hover||S.hover.obj!==hovered.obj)setHover(hovered);}else if(S.hover)setHover(null);
+}
+
+/* ================= loop ================= */
+function onResize(){if(renderer.xr.isPresenting)return;camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight,false);}
+addEventListener('resize',onResize);
+const clock=new THREE.Clock();let scrT=0,armT=0;
+const ease=t=>t<.5?4*t*t*t:1-Math.pow(-2*t+2,3)/2;
+renderer.setAnimationLoop(()=>{
+  const dt=Math.min(clock.getDelta(),0.05);S.t+=dt;
+  // doors
+  for(const k in DOORS){const d=DOORS[k];const tgt=d.open?d.angle:0;d.cur+=(tgt-d.cur)*Math.min(1,dt*6);if(d.axis==='y')d.pivot.rotation.y=d.cur;else d.pivot.rotation.x=d.cur;}
+  if(S.hover&&S.hover.id.startsWith('door:'))hl.box.setFromObject(S.hover.obj);
+  // needle arm movement when powered and door closed
+  if(S.power&&!DOORS.as.open){armT+=dt;VIAL.arm.position.x=-0.04+Math.sin(armT*0.6)*0.08;}
+  if(S.power){scrT+=dt;if(Math.floor(scrT*8)!==Math.floor((scrT-dt)*8))drawScreen((scrT%12)/12);
+    lampLight.intensity=0.55+Math.sin(S.t*40)*0.03;}
+  if(renderer.xr.isPresenting){xrUpdate(dt);}
+  else{
+    if(fly){fly.t=Math.min(1,(performance.now()-fly.s)/900);const e=ease(fly.t);camera.position.lerpVectors(fly.fc,fly.tc,e);controls.target.lerpVectors(fly.ft,fly.tt,e);if(fly.t>=1)fly=null;}
+    const f=(keys.w?1:0)-(keys.s?1:0),r=(keys.d?1:0)-(keys.a?1:0),u=(keys.e?1:0)-(keys.q?1:0);
+    if(f||r||u){fly=null;camera.getWorldDirection(v1);v1.y=0;v1.normalize();v2.crossVectors(v1,up).normalize();const sp=(keys.shift?2.2:1.0)*dt;
+      const mv=new THREE.Vector3().addScaledVector(v1,f*sp).addScaledVector(v2,r*sp).addScaledVector(up,u*sp*0.7);
+      camera.position.add(mv);controls.target.add(mv);
+      if(camera.position.y<0.25){const d=0.25-camera.position.y;camera.position.y+=d;controls.target.y+=d;}}
+    controls.update();
+  }
+  renderer.render(scene,camera);
+});
+scene.traverse(o=>{if(o.isMesh&&o.material&&'envMapIntensity' in o.material&&!o.material.userData.envSet){o.material.envMapIntensity=0.45;o.material.userData.envSet=true;}});
+refreshDoorUI();
+$('#loading').remove();
+setTimeout(()=>toast('Kapakları açmak için cihaza tıklayın ya da alttaki düğmeleri kullanın.',4200),600);
+})();
+</script>
+</body>
+</html>
